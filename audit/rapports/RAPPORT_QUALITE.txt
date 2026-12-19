@@ -1,0 +1,81 @@
+=== 1. MOTIFS D EXCLUSION (premiere regle non satisfaite) ===
+Lignes sans identifiant exploitable : 0
+Aucun logement                                        39,467
+Plusieurs lignes de logement                           8,815
+Autre type de local dans la mutation                   1,403
+Code commune non unique ou absent                         82
+Valeur fonciere non unique ou absente                     48
+Nature de mutation hors Vente ou incoherente           5,996
+Date hors 2024 ou commune manquante                        0
+Prix ou surface non positifs ou non finis                  6
+Prix au m2 non fini                                        0
+Mutations exploitables avant selection : 160,860
+Mutations exclues : 55,817
+Mutations retenues : 105,043
+Concordance avec clean_sales : OK
+
+=== 2. PRIX EXTREMES : 5 PLUS BAS ET 5 PLUS HAUTS PAR TYPE ===
+
+Appartement
+Plus bas
+             nom_commune  valeur_fonciere  surface_reelle_bati  prix_m2
+      Fontenay-le-Fleury         0.150000            62.000000 0.002419
+ Paris 9e Arrondissement         1.000000           189.000000 0.005291
+ Paris 9e Arrondissement         1.000000           176.000000 0.005682
+Paris 20e Arrondissement         1.000000           156.000000 0.006410
+   Saint-Germain-en-Laye         1.000000           142.000000 0.007042
+Plus hauts
+            nom_commune  valeur_fonciere  surface_reelle_bati      prix_m2
+Paris 5e Arrondissement    798000.000000             9.000000 88666.666667
+Paris 8e Arrondissement    488440.000000             6.000000 81406.666667
+Paris 7e Arrondissement    875000.000000            13.000000 67307.692308
+      Joinville-le-Pont   4200000.000000            65.000000 64615.384615
+Paris 7e Arrondissement   6250000.000000           105.000000 59523.809524
+
+Maison
+Plus bas
+     nom_commune  valeur_fonciere  surface_reelle_bati  prix_m2
+        Malakoff         1.000000           150.000000 0.006667
+Corbeil-Essonnes         1.000000            92.000000 0.010870
+       Montlhéry         1.000000            72.000000 0.013889
+       Fublaines         1.000000            65.000000 0.015385
+      Chaumontel         1.000000            55.000000 0.018182
+Plus hauts
+             nom_commune  valeur_fonciere  surface_reelle_bati      prix_m2
+          Combs-la-Ville  10068210.000000           105.000000 95887.714286
+            Franconville   4000000.000000            54.000000 74074.074074
+ Paris 6e Arrondissement  20000000.000000           286.000000 69930.069930
+                  Sceaux   2000000.000000            46.000000 43478.260870
+Paris 17e Arrondissement   5553500.000000           130.000000 42719.230769
+
+=== 3. SENSIBILITE DU SIMULATEUR (aucune suppression definitive) ===
+
+Reference : 105,043 ventes
+Appartement, 250000 EUR, 60 m2, seuil  5 : 375 / 495 zones
+Appartement, 250000 EUR, 60 m2, seuil 10 : 299 / 412 zones
+Appartement, 250000 EUR, 60 m2, seuil 20 : 222 / 333 zones
+Maison, 100000 EUR, 80 m2, seuil  5 : 3 / 834 zones
+Maison, 100000 EUR, 80 m2, seuil 10 : 0 / 590 zones
+Maison, 100000 EUR, 80 m2, seuil 20 : 0 / 412 zones
+
+Scenario P1-P99 : 102,939 ventes
+Appartement, 250000 EUR, 60 m2, seuil  5 : 374 / 495 zones
+Appartement, 250000 EUR, 60 m2, seuil 10 : 298 / 412 zones
+Appartement, 250000 EUR, 60 m2, seuil 20 : 220 / 332 zones
+Maison, 100000 EUR, 80 m2, seuil  5 : 1 / 825 zones
+Maison, 100000 EUR, 80 m2, seuil 10 : 0 / 577 zones
+Maison, 100000 EUR, 80 m2, seuil 20 : 0 / 404 zones
+
+=== 4. CONTROLE GEOGRAPHIQUE PAR TYPE (seuil 5) ===
+Appartement : 1 / 495 zones sans contour
+code_commune           nom_commune  ventes
+       93059 Pierrefitte-sur-Seine      60
+Maison : 1 / 834 zones sans contour
+code_commune           nom_commune  ventes
+       93059 Pierrefitte-sur-Seine      39
+Tous : 1 / 875 zones sans contour
+code_commune           nom_commune  ventes
+       93059 Pierrefitte-sur-Seine      99
+
+Aucun fichier source ni regle de nettoyage modifie.
+Le scenario P1-P99 est un test de sensibilite, pas une preuve d erreur des ventes.

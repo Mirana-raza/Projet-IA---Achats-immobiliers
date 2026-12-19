@@ -1,0 +1,39 @@
+=== AUDIT DVF 2024 ===
+Lignes brutes : 420,550
+Identifiants de mutation distincts (hors NA) : 160,860
+Mutations retenues : 105,043
+Part retenue : 65.3%
+Identifiants dupliques apres nettoyage : 0
+
+=== DISTRIBUTION DU PRIX AU M2 PAR TYPE ===
+             ventes  minimum     p01  mediane       p99   maximum
+type_local                                                       
+Appartement   76739     0.00  304.50  5526.32  17820.92  88666.67
+Maison        28304     0.01  833.53  3574.43  12899.21  95887.71
+
+=== TOP 10 (5 ventes minimum, tous types) ===
+             nom_commune  ventes  prix_m2
+ Paris 6e Arrondissement     759 14179.10
+ Paris 7e Arrondissement     793 13521.13
+ Paris 4e Arrondissement     477 12400.00
+Paris 1er Arrondissement     258 12249.03
+ Paris 8e Arrondissement     608 12056.25
+ Paris 5e Arrondissement     805 11599.91
+ Paris 3e Arrondissement     572 11486.36
+ Paris 2e Arrondissement     348 11000.00
+Paris 16e Arrondissement    2010 10690.07
+ Paris 9e Arrondissement     987 10481.48
+
+=== CONTROLE GEOGRAPHIQUE (appartements, 5 ventes minimum) ===
+Zones avec statistiques : 495
+Zones sans contour correspondant : 1
+code_commune           nom_commune  ventes
+       93059 Pierrefitte-sur-Seine      60
+
+=== CONTROLE DU SIMULATEUR ===
+Maison, 80 m2, 100000 EUR : 3 / 834 zones dans le budget
+Appartement, 60 m2, 250000 EUR : 375 / 495 zones dans le budget
+Appartement, 60 m2, 500000 EUR : 473 / 495 zones dans le budget
+
+Les valeurs extremes sont signalees par les statistiques, pas supprimees.
+Ce diagnostic ne valide pas a lui seul la qualite des donnees.

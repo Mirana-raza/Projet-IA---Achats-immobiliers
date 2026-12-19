@@ -1,0 +1,17 @@
+=== V0.3 : CONTROLE GEOGRAPHIQUE ===
+Ventes avant / apres : 105043 / 105043
+Mutations de Pierrefitte avant : 99
+Mutations de Pierrefitte apres : 0
+Identifiants et prix inchanges : OK
+Appartement : 495 -> 494 zones ; 0 sans contour apres correction
+nom_commune  ventes     prix_m2
+Saint-Denis     617 3813.953488
+Maison : 834 -> 833 zones ; 0 sans contour apres correction
+nom_commune  ventes     prix_m2
+Saint-Denis     111 3789.473684
+Tous : 875 -> 874 zones ; 0 sans contour apres correction
+nom_commune  ventes     prix_m2
+Saint-Denis     728 3801.713586
+Appartement, 250000 EUR, 60 m2 : 374/494 zones dans le budget
+Maison, 100000 EUR, 80 m2 : 3/833 zones dans le budget
+Fin du controle; sources originales conservees.
