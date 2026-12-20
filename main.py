@@ -16,7 +16,7 @@ from data_loader import load_real, load_both_years
 from demo import demo_data, demo_data_2023
 from geography import departement_overlay, geo_bounds, lighten_geojson, DEPARTEMENTS, PETITE_COURONNE
 
-VERSION = 'V0.5.2'
+VERSION = 'V0.5.3'
 
 # Palette : lisible par les daltoniens (bleu-vert / ambre), mêmes teintes partout.
 INK = '#1b2830'

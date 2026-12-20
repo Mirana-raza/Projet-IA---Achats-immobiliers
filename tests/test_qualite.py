@@ -45,7 +45,7 @@ def test_do_not_merge_without_appropriate_contours(codes):
 def test_render_uses_merged_statistics():
     page = render(sample(), contours('93066','78001'), budget=180000, min_sales=1)
     assert '1 zones classées avec contours sur 1 zones analysées' in page
-    assert 'V0.5.2' in page
+    assert 'V0.5.3' in page
 
 
 def test_evolution_chart_labels_are_signed(monkeypatch):
