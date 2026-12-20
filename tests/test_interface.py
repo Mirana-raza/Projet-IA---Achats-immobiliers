@@ -178,3 +178,28 @@ def test_lighten_geojson_drops_global_paris_when_arrondissements_exist():
     assert [f['properties']['code'] for f in lighten_geojson(with_arr)['features']] == ['75101', '92001']
     alone = {'type': 'FeatureCollection', 'features': [square('75056', 2.25, 48.8, .2, 'Paris')]}
     assert [f['properties']['code'] for f in lighten_geojson(alone)['features']] == ['75056']
+
+
+def _page_minimale():
+    sales = pd.DataFrame({'id_mutation': ['a'], 'code_commune': ['78001'], 'nom_commune': ['X'],
+                          'type_local': ['Appartement'], 'prix_m2': [4000.]})
+    geo = {'type': 'FeatureCollection', 'features': [square('78001', 2.0, 48.8)]}
+    return app.render(sales, geo, budget=250000, min_sales=1)
+
+
+def test_tables_scroll_natively_after_a_click():
+    """Tableau bloqué par défaut (la molette fait défiler la page), défilable après un clic,
+    sans interception de la molette en JavaScript (défilement natif, donc fluide)."""
+    page = _page_minimale()
+    assert '.scroll { max-height: 652px; overflow: hidden;' in page
+    assert '.scroll.actif { overflow: auto;' in page
+    assert "classList.add('actif')" in page and "classList.remove('actif')" in page
+    assert "addEventListener('wheel'" not in page
+
+
+def test_bar_charts_have_no_toolbar_but_maps_do():
+    page = _page_minimale()
+    assert '"displayModeBar": false' in page
+    fig = app.geo_map({'type': 'FeatureCollection', 'features': [square('78001', 2.0, 48.8)]},
+                      ['78001'], [1], ['x'], [[0, 'red'], [1, 'blue']], 0, 1)
+    assert 'displayModeBar' not in app.chart_html(fig, zoom=False)

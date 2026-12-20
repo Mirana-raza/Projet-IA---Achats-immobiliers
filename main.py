@@ -116,7 +116,11 @@ h3 { font-size: 16px; margin: 0 0 4px; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: end; margin: 4px 0 10px; }
 .tools label { max-width: 280px; font-weight: 600; }
 .tools span { font-size: 13px; color: var(--muted); }
-.scroll { max-height: 560px; overflow: auto; padding: 0; }
+/* Tableau bloqué par défaut (environ 15 lignes visibles) : la molette fait défiler la page.
+   Un clic le rend défilable ; il se bloque à nouveau quand la souris en sort. */
+.scroll { max-height: 652px; overflow: hidden; padding: 0; cursor: pointer; }
+.scroll.actif { overflow: auto; overscroll-behavior: contain; cursor: auto;
+  outline: 2px solid var(--in); outline-offset: -2px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { padding: 9px 12px; border-bottom: 1px solid #edf0ee; text-align: left; white-space: nowrap; }
 tbody tr:nth-child(even) { background: #f9faf9; }
@@ -175,6 +179,11 @@ if (window.matchMedia('(max-width: 860px)').matches && window.Plotly) {
     window.Plotly.relayout(div, {height: 380});
   });
 }
+// Tableaux : un clic les rend défilables, la sortie de la souris les bloque à nouveau.
+document.querySelectorAll('.scroll').forEach(function (box) {
+  box.addEventListener('click', function () { box.classList.add('actif'); });
+  box.addEventListener('mouseleave', function () { box.classList.remove('actif'); });
+});
 document.querySelectorAll('input[data-filter]').forEach(function (input) {
   var table = document.getElementById(input.dataset.filter);
   var count = document.getElementById(input.dataset.filter + '-count');
@@ -215,11 +224,13 @@ def budget_phrase(r, budget):
     return f'Hors budget : il manque environ {fmt(manque)} €'
 
 
-def chart_html(fig, zoom=False):
-    return fig.to_html(full_html=False, include_plotlyjs=False,
-                       config={'displaylogo': False, 'responsive': True, 'scrollZoom': zoom,
-                               'modeBarButtonsToRemove': ['select2d', 'lasso2d'],
-                               'locale': 'fr'})
+def chart_html(fig, zoom=False, toolbar=True):
+    config = {'displaylogo': False, 'responsive': True, 'scrollZoom': zoom,
+              'modeBarButtonsToRemove': ['select2d', 'lasso2d'],
+              'locale': 'fr'}
+    if not toolbar:
+        config['displayModeBar'] = False
+    return fig.to_html(full_html=False, include_plotlyjs=False, config=config)
 
 
 def style_figure(fig, height):
@@ -421,13 +432,13 @@ def render_evolution(sales_2023, sales_2024, geo, kind='Tous', min_sales=5):
 <p class="lead">Dans la zone médiane, le prix au m² a {direction} de {fmt_pct(abs(median_evo)).lstrip("+")} entre 2023 et 2024. Ce n’est pas un indice à qualité constante : les logements vendus diffèrent d’une année à l’autre.</p>
 {fragile_note}
 <div class="two-col">
-<div class="frame"><h3>Évolution par zone</h3><p class="hint">Les 10 plus fortes hausses et baisses, parmi les {chart_scope}.</p>{chart_html(bar)}</div>
+<div class="frame"><h3>Évolution par zone</h3><p class="hint">Les 10 plus fortes hausses et baisses, parmi les {chart_scope}.</p>{chart_html(bar, toolbar=False)}</div>
 <div class="frame map-frame"><h3>Carte des évolutions</h3>{chart_html(mapfig)}{legend}
 <p class="hint">{len(locations)} zones comparables cartographiées, {len(grey)} zones en gris.</p></div>
 </div>
 <h3 style="margin-top:26px">Toutes les zones comparables</h3>
 <div class="tools"><label>Rechercher une commune<input type="search" data-filter="evo-table" placeholder="Ex. Montreuil"></label>
-<span id="evo-table-count">{nb_zones} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier.</span></div>
+<span id="evo-table-count">{nb_zones} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
 <div class="scroll frame"><table id="evo-table" class="sortable"><thead><tr>
 {th("Commune")}{th("Prix médian 2023 (€/m²)", "num")}{th("Prix médian 2024 (€/m²)", "num")}{th("Évolution", "num", "descending")}{th("Ventes 2023", "num")}{th("Ventes 2024", "num")}
 </tr></thead><tbody>{rows}</tbody></table></div>
@@ -583,12 +594,12 @@ def render(sales, geo, demo=False, budget=250000, surface=60, kind='Appartement'
 <section class="block" id="resultats"><h2>Toutes les zones analysées</h2>
 <p class="lead">Coût estimé = prix médian au m² × surface, hors frais de notaire et travaux. Classement par défaut : du moins cher au plus cher.</p>
 <div class="tools"><label>Rechercher une commune<input type="search" data-filter="zones-table" placeholder="Ex. Vincennes"></label>
-<span id="zones-table-count">{len(result)} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier.</span></div>
+<span id="zones-table-count">{len(result)} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
 <div class="scroll frame"><table id="zones-table" class="sortable"><thead><tr>
 {th("Commune / zone")}{th("Prix médian / m²", "num")}{th("Coût estimé", "num", "ascending")}{th("Surface pour votre budget", "num")}{th("Ventes", "num")}{th("Budget")}
 </tr></thead><tbody>{rows}</tbody></table></div></section>
 <section class="block" id="top10"><h2>Les 10 zones les plus chères</h2>
-<p class="lead">Prix médian au m², maisons et appartements réunis, quel que soit le type choisi.</p><div class="frame">{chart_html(bar)}</div></section>
+<p class="lead">Prix médian au m², maisons et appartements réunis, quel que soit le type choisi.</p><div class="frame">{chart_html(bar, toolbar=False)}</div></section>
 {evo_html}
 <section class="block" id="methode"><h2>Méthode et limites</h2>
 <p class="lead">Une vente n’est retenue que si elle porte sur un seul logement : les ventes groupées, dont le prix ne peut pas être réparti, sont écartées. Le prix d’une zone est la médiane des prix au m² de ses ventes, hors frais et travaux ; les prix extrêmes sont conservés, la médiane réduit leur influence. Une zone n’est classée qu’à partir du nombre minimal de ventes choisi ; sous 10 ventes, sa médiane reste fragile.</p>
