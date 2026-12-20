@@ -13,7 +13,7 @@ from plotly.offline import get_plotlyjs
 from analysis import clean_sales, commune_stats, simulate, harmonize_geography, evolution_stats
 from data_loader import load_real, load_both_years
 from demo import demo_data, demo_data_2023
-from geography import departement_overlay, lighten_geojson, DEPARTEMENTS, PETITE_COURONNE
+from geography import departement_overlay, geo_bounds, lighten_geojson, DEPARTEMENTS, PETITE_COURONNE
 
 VERSION = 'V0.5.2'
 
@@ -218,6 +218,7 @@ def budget_phrase(r, budget):
 def chart_html(fig, zoom=False):
     return fig.to_html(full_html=False, include_plotlyjs=False,
                        config={'displaylogo': False, 'responsive': True, 'scrollZoom': zoom,
+                               'modeBarButtonsToRemove': ['select2d', 'lasso2d'],
                                'locale': 'fr'})
 
 
@@ -295,9 +296,15 @@ def geo_map(geo, locations, values, tips, colorscale, zmin, zmax, grey_codes=(),
         text=grey_tips + list(tips), hovertemplate='%{text}<extra></extra>',
         marker_line_color='#ffffff', marker_line_width=.4))
     add_landmarks(fig, geo)
-    all_codes = grey_codes + list(locations)
-    fig.update_geos(fitbounds='locations' if all_codes else False, visible=False,
-                    projection_type='mercator', bgcolor='rgba(0,0,0,0)')
+    fig.update_geos(visible=False, projection_type='mercator', bgcolor='rgba(0,0,0,0)')
+    bounds = geo_bounds(geo)
+    if bounds:
+        lon_min, lat_min, lon_max, lat_max = bounds
+        mx = (lon_max - lon_min) * 0.03
+        my = (lat_max - lat_min) * 0.03
+        fig.update_geos(lonaxis_range=[lon_min - mx, lon_max + mx],
+                        lataxis_range=[lat_min - my, lat_max + my],
+                        center=dict(lon=(lon_min + lon_max) / 2, lat=(lat_min + lat_max) / 2))
     fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), dragmode='pan')
     return style_figure(fig, 600)
 
@@ -376,7 +383,7 @@ def render_evolution(sales_2023, sales_2024, geo, kind='Tous', min_sales=5):
               '<span><i style="background:#f4f5f2;border:1px solid #c9cfcc"></i>Stable</span>'
               f'<span><i style="background:{HAUSSE}"></i>Hausse</span>'
               f'<span><i style="background:{SANS_DONNEES}"></i>Pas assez de ventes pour comparer</span>'
-              f'{landmarks_legend(geo)}</div><p class="hint">Couleur la plus intense à partir de ±20 %. Molette ou pincement pour zoomer.</p>')
+              f'{landmarks_legend(geo)}</div><p class="hint">Couleur la plus intense à partir de ±20 %. Boutons <b>+</b> et <b>−</b> pour zoomer, faites glisser la carte pour vous déplacer, icône maison pour revenir à la vue d\'ensemble.</p>')
 
     rows = ''.join(
         '<tr>'
@@ -415,7 +422,7 @@ def render_evolution(sales_2023, sales_2024, geo, kind='Tous', min_sales=5):
 {fragile_note}
 <div class="two-col">
 <div class="frame"><h3>Évolution par zone</h3><p class="hint">Les 10 plus fortes hausses et baisses, parmi les {chart_scope}.</p>{chart_html(bar)}</div>
-<div class="frame map-frame"><h3>Carte des évolutions</h3>{chart_html(mapfig, zoom=True)}{legend}
+<div class="frame map-frame"><h3>Carte des évolutions</h3>{chart_html(mapfig)}{legend}
 <p class="hint">{len(locations)} zones comparables cartographiées, {len(grey)} zones en gris.</p></div>
 </div>
 <h3 style="margin-top:26px">Toutes les zones comparables</h3>
@@ -477,8 +484,8 @@ def render(sales, geo, demo=False, budget=250000, surface=60, kind='Appartement'
               f'<span><i style="background:{DANS_BUDGET}"></i>Dans votre budget</span>'
               f'<span><i style="background:{HORS_BUDGET}"></i>Hors budget</span>'
               f'<span><i style="background:{SANS_DONNEES}"></i>Moins de {min_sales} ventes : non classée</span>'
-              f'{landmarks_legend(geo)}</div><p class="hint">Molette ou pincement pour zoomer sur Paris et la petite couronne.</p>')
-    map_html = chart_html(mapfig, zoom=True)
+              f'{landmarks_legend(geo)}</div><p class="hint">Boutons <b>+</b> et <b>−</b> pour zoomer, faites glisser la carte pour vous déplacer, icône maison pour revenir à la vue d\'ensemble.</p>')
+    map_html = chart_html(mapfig)
 
     if demo:
         # Polygones schématiques sans fond de carte externe, pour un aperçu hors ligne.

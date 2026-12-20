@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import pandas as pd
 import main as app
-from geography import departement_overlay
+from geography import departement_overlay, geo_bounds
 
 
 def square(code, x, y, size=0.1, nom=None):
@@ -131,6 +131,44 @@ def test_lighten_geojson_keeps_codes_and_reduces_size():
     assert light['features'][1]['geometry'] is None          # géométrie invalide gardée telle quelle
     assert geo['features'][0]['properties']['population'] == 12   # source non modifiée
 
+
+
+def test_geo_bounds_returns_correct_extent():
+    """geo_bounds calcule l'emprise des contours."""
+    geo = {'type': 'FeatureCollection', 'features': [
+        square('78001', 2.0, 48.8, .1), square('92001', 2.3, 48.9, .2)]}
+    bounds = geo_bounds(geo)
+    assert bounds == (2.0, 48.8, 2.5, 49.1)
+    assert geo_bounds({'type': 'FeatureCollection', 'features': []}) is None
+
+
+def test_geo_bounds_skips_bad_geometry():
+    """Une feature sans géométrie n'empêche pas le calcul."""
+    geo = {'type': 'FeatureCollection', 'features': [
+        square('78001', 2.0, 48.8), {'type': 'Feature', 'properties': {'code': 'x'}, 'geometry': None}]}
+    assert geo_bounds(geo) == (2.0, 48.8, 2.1, 48.9)
+
+
+def test_geo_map_uses_fixed_bounds_not_fitbounds():
+    """geo_map ne doit pas utiliser fitbounds et doit définir lonaxis.range et lataxis.range."""
+    geo = {'type': 'FeatureCollection', 'features': [square('75101', 2.3, 48.85, .02), square('93001', 2.4, 48.9)]}
+    fig = app.geo_map(geo, ['75101'], [1], ['x'], [[0, 'red'], [1, 'blue']], 0, 1, ['93001'], ['y'])
+    geos = fig.layout.geo
+    assert geos.fitbounds is None or geos.fitbounds is False
+    assert geos.lonaxis.range is not None
+    assert geos.lataxis.range is not None
+    assert len(geos.lonaxis.range) == 2
+    assert len(geos.lataxis.range) == 2
+
+
+def test_no_scrollzoom_in_generated_page():
+    """La molette ne doit plus zoomer la carte : scrollZoom ne doit pas être true."""
+    geo = {'type': 'FeatureCollection', 'features': [square('75101', 2.3, 48.85, .02)]}
+    sales = pd.DataFrame({'id_mutation': ['a'], 'code_commune': ['75101'], 'nom_commune': ['Paris 1er'],
+                          'type_local': ['Appartement'], 'prix_m2': [4000.]})
+    page = app.render(sales, geo, budget=250000, min_sales=1)
+    assert '"scrollZoom": true' not in page
+    assert '"scrollZoom": false' in page
 
 
 def test_lighten_geojson_drops_global_paris_when_arrondissements_exist():

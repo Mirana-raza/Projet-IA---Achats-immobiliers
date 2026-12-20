@@ -69,6 +69,33 @@ def departement_overlay(geo):
     return result
 
 
+def geo_bounds(geo):
+    """Emprise (lon_min, lat_min, lon_max, lat_max) de toutes les coordonnées des contours.
+
+    Renvoie None si le GeoJSON est vide ou sans géométrie exploitable.
+    """
+    min_lon = min_lat = float('inf')
+    max_lon = max_lat = float('-inf')
+    found = False
+    for feature in geo.get('features', []):
+        geometry = feature.get('geometry')
+        if not geometry:
+            continue
+        try:
+            geom = shape(geometry)
+        except Exception:
+            continue
+        if geom.is_empty:
+            continue
+        bounds = geom.bounds  # (minx, miny, maxx, maxy)
+        min_lon = min(min_lon, bounds[0])
+        min_lat = min(min_lat, bounds[1])
+        max_lon = max(max_lon, bounds[2])
+        max_lat = max(max_lat, bounds[3])
+        found = True
+    return (min_lon, min_lat, max_lon, max_lat) if found else None
+
+
 def _round(coords, digits):
     if coords and isinstance(coords[0], (int, float)):
         return [round(coords[0], digits), round(coords[1], digits)]
