@@ -11,6 +11,13 @@ def clean_sales(raw, year='2024'):
     for c in ('valeur_fonciere','surface_reelle_bati'):
         d[c] = pd.to_numeric(d[c], errors='coerce')
     # Examiner toutes les lignes avant de filtrer les logements.
+    # DVF répète parfois un même logement sur plusieurs lignes (une par nature de terrain
+    # de la parcelle : sol, jardin, etc.). Si les colonnes de détail sont disponibles,
+    # on dédoublonne ces lignes identiques avant de compter les logements par mutation.
+    if 'nombre_pieces_principales' in d.columns and 'id_parcelle' in d.columns:
+        dup_cols = ['id_mutation','type_local','surface_reelle_bati',
+                    'nombre_pieces_principales','id_parcelle']
+        d = d.drop_duplicates(subset=dup_cols, keep='first').reset_index(drop=True)
     residential = d.type_local.isin(TYPES)
     g = d.groupby('id_mutation', sort=False)
     counts = residential.groupby(d.id_mutation).sum()

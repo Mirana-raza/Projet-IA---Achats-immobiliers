@@ -256,3 +256,54 @@ def test_evolution_invalid_kind():
     s24['prix_m2'] = [3300.]
     with pytest.raises(ValueError):
         evolution_stats(s23, s24, 'Inconnu')
+
+
+# --- Tests V0.5.3 : Dédoublonnage des logements répétés ---
+
+def test_duplicate_housing_deduplicated():
+    """Un même logement répété (mêmes pièces, même parcelle) n'est gardé qu'une fois."""
+    rows = [
+        dict(id_mutation='M1', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=200000, code_commune='C01', nom_commune='Alpha',
+             type_local='Maison', surface_reelle_bati=80,
+             nombre_pieces_principales=4, id_parcelle='P001'),
+        dict(id_mutation='M1', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=200000, code_commune='C01', nom_commune='Alpha',
+             type_local='Maison', surface_reelle_bati=80,
+             nombre_pieces_principales=4, id_parcelle='P001'),
+    ]
+    s = clean_sales(pd.DataFrame(rows))
+    assert 'M1' in set(s.id_mutation)
+    assert len(s[s.id_mutation == 'M1']) == 1
+
+
+def test_different_pieces_keeps_excluded():
+    """Deux lignes avec un nombre de pièces différent restent exclues (vrais logements distincts)."""
+    rows = [
+        dict(id_mutation='M2', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=250000, code_commune='C01', nom_commune='Alpha',
+             type_local='Appartement', surface_reelle_bati=50,
+             nombre_pieces_principales=2, id_parcelle='P002'),
+        dict(id_mutation='M2', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=250000, code_commune='C01', nom_commune='Alpha',
+             type_local='Appartement', surface_reelle_bati=50,
+             nombre_pieces_principales=3, id_parcelle='P002'),
+    ]
+    s = clean_sales(pd.DataFrame(rows))
+    assert 'M2' not in set(s.id_mutation)
+
+
+def test_different_parcelle_keeps_excluded():
+    """Deux lignes avec une parcelle différente restent exclues (lots distincts)."""
+    rows = [
+        dict(id_mutation='M3', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=300000, code_commune='C01', nom_commune='Alpha',
+             type_local='Maison', surface_reelle_bati=100,
+             nombre_pieces_principales=5, id_parcelle='P003'),
+        dict(id_mutation='M3', date_mutation='2024-06-01', nature_mutation='Vente',
+             valeur_fonciere=300000, code_commune='C01', nom_commune='Alpha',
+             type_local='Maison', surface_reelle_bati=100,
+             nombre_pieces_principales=5, id_parcelle='P004'),
+    ]
+    s = clean_sales(pd.DataFrame(rows))
+    assert 'M3' not in set(s.id_mutation)

@@ -51,7 +51,7 @@ def test_load_cached_data(tmp_path, monkeypatch, valid):
     monkeypatch.setattr(dl, 'DEPARTEMENTS', ('75', '78'))
     raw, geo = demo_data()
     for dep in dl.DEPARTEMENTS:
-        raw.iloc[:1][dl.COLS].to_csv(tmp_path / f'{dep}.csv.gz', index=False)
+        raw.iloc[:1][[c for c in dl.COLS if c in raw]].to_csv(tmp_path / f'{dep}.csv.gz', index=False)
     (tmp_path / 'communes.geojson').write_text(json.dumps(geo if valid else {'type': 'FeatureCollection', 'features': []}), encoding='utf-8')
     get = Mock(side_effect=AssertionError('Aucun réseau attendu'))
     monkeypatch.setattr(dl.requests, 'get', get)

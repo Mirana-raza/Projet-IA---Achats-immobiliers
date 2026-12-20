@@ -9,7 +9,7 @@ DATA = BASE / 'data'
 DEPARTEMENTS = ('75','77','78','91','92','93','94','95')
 DVF = 'https://files.data.gouv.fr/geo-dvf/latest/csv/{year}/departements/{dep}.csv.gz'
 GEO = 'https://geo.api.gouv.fr/communes?codeRegion=11&type=arrondissement-municipal,commune-actuelle&format=geojson&geometry=contour'
-COLS = ['id_mutation','date_mutation','nature_mutation','valeur_fonciere','code_commune','nom_commune','type_local','surface_reelle_bati']
+COLS = ['id_mutation','date_mutation','nature_mutation','valeur_fonciere','code_commune','nom_commune','type_local','surface_reelle_bati','nombre_pieces_principales','id_parcelle']
 
 def download(url, path):
     if path.exists():
@@ -34,7 +34,7 @@ def load_real(year='2024'):
         suffix = f'_{year}.csv.gz' if year != '2024' else '.csv.gz'
         path = DATA / f'{dep}{suffix}'
         download(DVF.format(year=year, dep=dep), path)
-        frames.append(pd.read_csv(path, usecols=COLS, dtype={'code_commune':str,'id_mutation':str}, low_memory=False))
+        frames.append(pd.read_csv(path, usecols=lambda c: c in COLS, dtype={'code_commune':str,'id_mutation':str}, low_memory=False))
     path = DATA / 'communes.geojson'
     download(GEO, path)
     geo = json.loads(path.read_text(encoding='utf-8'))
