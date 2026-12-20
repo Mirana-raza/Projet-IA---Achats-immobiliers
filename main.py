@@ -6,6 +6,7 @@ from urllib.parse import urlparse, parse_qs
 from pathlib import Path
 import html
 import webbrowser
+from string import Template
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -32,173 +33,12 @@ FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 # Une zone est jugée fragile si elle compte moins de ventes que ce seuil pour une des deux années.
 SEUIL_FRAGILE = 10
 
-STYLE = '''
-:root {
-  --paper: #f3f5f3; --ink: #1b2830; --muted: #5b6870; --rule: #d9deda;
-  --brand: #0f5560; --in: #0e8291; --out: #ec9f2e; --none: #d3d8db; --up: #d0581c;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-body { margin: 0; background: var(--paper); color: var(--ink);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-variant-numeric: tabular-nums; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
-main { padding-bottom: 48px; }
-a { color: var(--in); }
-:focus-visible { outline: 3px solid var(--out); outline-offset: 2px; }
-
-/* Bandeau de titre */
-.band { background: var(--brand); color: white;
-  background-image: linear-gradient(100deg, #0f5560 0%, #0e6b76 100%); }
-.band .wrap { padding-top: 26px; padding-bottom: 22px; }
-.band h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.015em; }
-.band p { margin: 4px 0 0; color: #cfe7ea; font-size: 17px; }
-
-/* Menu fixé en haut pendant le défilement */
-.menu { position: sticky; top: 0; z-index: 10; background: white;
-  border-bottom: 1px solid var(--rule); box-shadow: 0 2px 10px rgba(27,40,48,.06); }
-.menu .wrap { display: flex; gap: 4px 6px; overflow-x: auto; white-space: nowrap; }
-.menu a { display: inline-block; padding: 12px 12px; color: var(--ink); text-decoration: none;
-  font-size: 15px; font-weight: 600; border-bottom: 3px solid transparent; }
-.menu a:hover { border-bottom-color: var(--in); color: var(--brand); }
-section, .answer { scroll-margin-top: 60px; }
-
-/* Bloc réponse : formulaire + carte */
-.answer { display: grid; grid-template-columns: 320px 1fr; gap: 32px; padding: 26px 0 8px; }
-form { display: grid; gap: 14px; align-content: start; }
-label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
-input, select { padding: 9px 10px; border: 1px solid #b9c2c6; border-radius: 5px;
-  font: inherit; background: white; color: var(--ink); width: 100%; }
-button { padding: 12px 16px; border: 0; border-radius: 5px; background: var(--out);
-  color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
-button:hover { background: #f3b04f; }
-details { font-size: 14px; }
-summary { cursor: pointer; color: var(--muted); font-weight: 600; }
-details label { margin-top: 10px; }
-details p { margin: 6px 0 0; color: var(--muted); font-weight: 400; }
-.facts { margin: 18px 0 0; padding: 14px 16px; background: white; border-radius: 8px;
-  border-left: 4px solid var(--in); font-size: 14px; color: var(--muted); }
-.facts p { margin: 0 0 4px; } .facts b { color: var(--ink); }
-.verdict { margin: 0 0 4px; font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; }
-.verdict strong { color: var(--in); }
-.verdict-sub { margin: 0 0 12px; color: var(--muted); }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin: 10px 0 4px; }
-.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px;
-  margin-right: 6px; vertical-align: -2px; }
-.legend .line { width: 18px; height: 0; border-top: 3px solid var(--ink); border-radius: 0; vertical-align: 4px; }
-.hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
-
-/* Cadres autour des cartes, graphiques et tableaux */
-.frame { background: white; border: 1px solid #dde3e0; border-radius: 10px; padding: 14px 16px;
-  box-shadow: 0 1px 2px rgba(27,40,48,.05), 0 6px 18px rgba(27,40,48,.05); }
-
-/* Sections */
-section.block { padding: 34px 0 6px; }
-h2 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; padding-left: 12px;
-  border-left: 5px solid var(--in); }
-h3 { font-size: 16px; margin: 0 0 4px; }
-.lead { color: var(--muted); margin: 6px 0 14px; max-width: 72ch; }
-.note { border-left: 4px solid var(--out); padding: 10px 14px; margin: 12px 0 16px;
-  background: #fff7ea; border-radius: 0 6px 6px 0; max-width: 82ch; }
-.warn { background: #fdecc8; border-left: 5px solid var(--out); padding: 12px 16px;
-  margin: 18px 0 0; font-weight: 600; border-radius: 0 6px 6px 0; }
-.figures { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 6px; }
-.figures div { font-size: 14px; color: var(--muted); background: white; border-radius: 8px;
-  padding: 10px 16px; border-top: 3px solid var(--rule); min-width: 140px; }
-.figures b { display: block; font-size: 24px; color: var(--ink); font-weight: 700; }
-.figures .down { color: var(--in); } .figures .up { color: var(--up); }
-.figures div:has(.down) { border-top-color: var(--in); }
-.figures div:has(.up) { border-top-color: var(--up); }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 8px; }
-
-/* Tableaux triables */
-.tools { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: end; margin: 4px 0 10px; }
-.tools label { max-width: 280px; font-weight: 600; }
-.tools span { font-size: 13px; color: var(--muted); }
-/* Tableau bloqué par défaut (environ 15 lignes visibles) : la molette fait défiler la page.
-   Un clic le rend défilable ; il se bloque à nouveau quand la souris en sort. */
-.scroll { max-height: 652px; overflow: hidden; padding: 0; cursor: pointer; }
-.scroll.actif { overflow: auto; overscroll-behavior: contain; cursor: auto;
-  outline: 2px solid var(--in); outline-offset: -2px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { padding: 9px 12px; border-bottom: 1px solid #edf0ee; text-align: left; white-space: nowrap; }
-tbody tr:nth-child(even) { background: #f9faf9; }
-tbody tr:hover { background: #e9f4f5; }
-th { position: sticky; top: 0; background: #e5eeef; z-index: 1; }
-th button { all: unset; cursor: pointer; font-weight: 700; }
-th button:focus-visible { outline: 3px solid var(--out); }
-th button::after { content: " \\2195"; color: #8b989e; font-weight: 400; }
-th[aria-sort="ascending"] button::after { content: " \\2191"; color: var(--brand); }
-th[aria-sort="descending"] button::after { content: " \\2193"; color: var(--brand); }
-td.num, th.num { text-align: right; }
-.ok { color: var(--in); font-weight: 700; }
-.ko { color: #a35d00; font-weight: 700; }
-.up { color: var(--up); font-weight: 700; } .down { color: var(--in); font-weight: 700; }
-.tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 3px;
-  background: #fbe5c2; color: #7a4a10; font-size: 12px; }
-footer { margin-top: 36px; padding: 16px 0 0; border-top: 1px solid var(--rule);
-  font-size: 13px; color: var(--muted); }
-
-@media (max-width: 860px) {
-  .wrap { padding: 0 16px; }
-  .answer, .two-col { grid-template-columns: 1fr; gap: 20px; }
-  .verdict { font-size: 24px; }
-  .band h1 { font-size: 24px; }
-}
-'''
-
-# Tri au clic sur les en-têtes et filtre par nom ; sans dépendance externe.
-SCRIPT = '''
-document.querySelectorAll('table.sortable').forEach(function (table) {
-  var heads = table.querySelectorAll('th');
-  heads.forEach(function (th, col) {
-    var btn = th.querySelector('button');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      var asc = th.getAttribute('aria-sort') !== 'ascending';
-      heads.forEach(function (h) { h.removeAttribute('aria-sort'); });
-      th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
-      var numeric = th.dataset.type === 'num';
-      var body = table.tBodies[0];
-      var rows = Array.prototype.slice.call(body.rows);
-      rows.sort(function (a, b) {
-        var x = a.cells[col].dataset.v, y = b.cells[col].dataset.v;
-        var r = numeric ? parseFloat(x) - parseFloat(y) : x.localeCompare(y, 'fr');
-        return asc ? r : -r;
-      });
-      rows.forEach(function (r) { body.appendChild(r); });
-    });
-  });
-});
-// Sur petit écran, la carte est limitée par la largeur : on réduit sa hauteur pour éviter le vide.
-if (window.matchMedia('(max-width: 860px)').matches && window.Plotly) {
-  document.querySelectorAll('.map-frame .plotly-graph-div').forEach(function (div) {
-    div.style.height = '380px';
-    if (div.parentElement) div.parentElement.style.height = '380px';
-    window.Plotly.relayout(div, {height: 380});
-  });
-}
-// Tableaux : un clic les rend défilables, la sortie de la souris les bloque à nouveau.
-document.querySelectorAll('.scroll').forEach(function (box) {
-  box.addEventListener('click', function () { box.classList.add('actif'); });
-  box.addEventListener('mouseleave', function () { box.classList.remove('actif'); });
-});
-document.querySelectorAll('input[data-filter]').forEach(function (input) {
-  var table = document.getElementById(input.dataset.filter);
-  var count = document.getElementById(input.dataset.filter + '-count');
-  input.addEventListener('input', function () {
-    var q = input.value.trim().toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-    var shown = 0;
-    Array.prototype.forEach.call(table.tBodies[0].rows, function (row) {
-      var name = row.cells[0].dataset.v.toLocaleLowerCase('fr').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-      var ok = name.indexOf(q) !== -1;
-      row.hidden = !ok; if (ok) shown++;
-    });
-    if (count) count.textContent = shown + ' zone(s) affichée(s)';
-  });
-});
-'''
+# Chemins relatifs à main.py pour les fichiers statiques.
+_STATIC = Path(__file__).resolve().parent / 'static'
+_STYLE = _STATIC.joinpath('style.css').read_bytes().decode('utf-8').replace('\r\n', '\n')
+_SCRIPT = _STATIC.joinpath('script.js').read_bytes().decode('utf-8').replace('\r\n', '\n')
+_TEMPLATE = Template(_STATIC.joinpath('template.html').read_bytes().decode('utf-8').replace('\r\n', '\n'))
+_EVO_TEMPLATE = Template(_STATIC.joinpath('evolution_template.html').read_bytes().decode('utf-8').replace('\r\n', '\n'))
 
 
 def fmt(n):
@@ -420,29 +260,32 @@ def render_evolution(sales_2023, sales_2024, geo, kind='Tous', min_sales=5):
                         '« peu de ventes », mais sont exclues du graphique.</p>')
 
     direction = 'baissé' if median_evo < 0 else 'augmenté'
-    return f'''{head}
-<p class="lead">Prix médians au m², maisons et appartements réunis. Seules les zones comptant au moins {min_sales} ventes chaque année sont comparées.</p>
-<div class="figures">
-<div><b>{nb_zones}</b>zones comparables</div>
-<div><b class="{"down" if median_evo < 0 else "up"}">{fmt_pct(median_evo)}</b>évolution médiane</div>
-<div><b class="down">{nb_baisses}</b>zones en baisse</div>
-<div><b class="up">{nb_hausses}</b>zones en hausse</div>
-<div><b>{fmt(len(h23))} / {fmt(len(h24))}</b>ventes 2023 / 2024</div>
-</div>
-<p class="lead">Dans la zone médiane, le prix au m² a {direction} de {fmt_pct(abs(median_evo)).lstrip("+")} entre 2023 et 2024. Ce n’est pas un indice à qualité constante : les logements vendus diffèrent d’une année à l’autre.</p>
-{fragile_note}
-<div class="two-col">
-<div class="frame"><h3>Évolution par zone</h3><p class="hint">Les 10 plus fortes hausses et baisses, parmi les {chart_scope}.</p>{chart_html(bar, toolbar=False)}</div>
-<div class="frame map-frame"><h3>Carte des évolutions</h3>{chart_html(mapfig)}{legend}
-<p class="hint">{len(locations)} zones comparables cartographiées, {len(grey)} zones en gris.</p></div>
-</div>
-<h3 style="margin-top:26px">Toutes les zones comparables</h3>
-<div class="tools"><label>Rechercher une commune<input type="search" data-filter="evo-table" placeholder="Ex. Montreuil"></label>
-<span id="evo-table-count">{nb_zones} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
-<div class="scroll frame"><table id="evo-table" class="sortable"><thead><tr>
-{th("Commune")}{th("Prix médian 2023 (€/m²)", "num")}{th("Prix médian 2024 (€/m²)", "num")}{th("Évolution", "num", "descending")}{th("Ventes 2023", "num")}{th("Ventes 2024", "num")}
-</tr></thead><tbody>{rows}</tbody></table></div>
-</section>'''
+    return _EVO_TEMPLATE.substitute(
+        MIN_SALES=str(min_sales),
+        NB_ZONES=str(nb_zones),
+        MEDIAN_CLASS='down' if median_evo < 0 else 'up',
+        MEDIAN_EVO=fmt_pct(median_evo),
+        NB_BAISSES=str(nb_baisses),
+        NB_HAUSSES=str(nb_hausses),
+        V2023=fmt(len(h23)),
+        V2024=fmt(len(h24)),
+        DIRECTION=direction,
+        MEDIAN_ABS=fmt_pct(abs(median_evo)).lstrip('+'),
+        FRAGILE_NOTE=fragile_note,
+        CHART_SCOPE=chart_scope,
+        EVO_BAR_CHART=chart_html(bar, toolbar=False),
+        EVO_MAP=chart_html(mapfig),
+        EVO_LEGEND=legend,
+        MAP_COUNT=str(len(locations)),
+        GREY_COUNT=str(len(grey)),
+        EVO_TH_COMMUNE=th("Commune"),
+        EVO_TH_PRIX23=th("Prix médian 2023 (€/m²)", "num"),
+        EVO_TH_PRIX24=th("Prix médian 2024 (€/m²)", "num"),
+        EVO_TH_EVO=th("Évolution", "num", "descending"),
+        EVO_TH_V23=th("Ventes 2023", "num"),
+        EVO_TH_V24=th("Ventes 2024", "num"),
+        EVO_ROWS=rows,
+    )
 
 
 def render(sales, geo, demo=False, budget=250000, surface=60, kind='Appartement', min_sales=5,
@@ -572,42 +415,33 @@ def render(sales, geo, demo=False, budget=250000, surface=60, kind='Appartement'
     verdict = (f'<p class="verdict"><strong>{len(accessible)}</strong> zones sur {len(result)} '
                f'sont dans votre budget.</p>' if len(result) else
                '<p class="verdict">Aucune zone ne compte assez de ventes avec ces critères.</p>')
-
-    return f'''<!doctype html><html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ImmoBudget Île-de-France</title><style>{STYLE}</style><script>{get_plotlyjs()}</script></head>
-<body>
-<header class="band"><div class="wrap"><h1>ImmoBudget Île-de-France</h1>
-<p>Où acheter avec votre budget, d’après {"des ventes fictives de démonstration" if demo else "les ventes réelles de logements"}.</p></div></header>
-<nav class="menu" aria-label="Sections"><div class="wrap"><a href="#carte">Carte</a><a href="#resultats">Toutes les zones</a><a href="#top10">Zones les plus chères</a>{evo_nav}<a href="#methode">Méthode</a></div></nav>
-<main class="wrap">
-{notice}
-<div class="answer" id="carte">
-<div>{form}
-<div class="facts"><p>Prix maximal : <b>{fmt(budget / surface)} €/m²</b></p>
-<p>Calculé sur {fmt(len(sales))} ventes 2024 (tous types).</p></div></div>
-<div>{verdict}<p class="verdict-sub">Pour {kind_label} de {fmt(surface)} m² à {fmt(budget)} €, au prix médian des ventes de 2024.</p>
-<div class="frame map-frame">{map_html}{legend}
-<p class="hint">{len(mapped)} zones classées avec contours sur {len(result)} zones analysées.</p></div></div>
-</div>
-
-<section class="block" id="resultats"><h2>Toutes les zones analysées</h2>
-<p class="lead">Coût estimé = prix médian au m² × surface, hors frais de notaire et travaux. Classement par défaut : du moins cher au plus cher.</p>
-<div class="tools"><label>Rechercher une commune<input type="search" data-filter="zones-table" placeholder="Ex. Vincennes"></label>
-<span id="zones-table-count">{len(result)} zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
-<div class="scroll frame"><table id="zones-table" class="sortable"><thead><tr>
-{th("Commune / zone")}{th("Prix médian / m²", "num")}{th("Coût estimé", "num", "ascending")}{th("Surface pour votre budget", "num")}{th("Ventes", "num")}{th("Budget")}
-</tr></thead><tbody>{rows}</tbody></table></div></section>
-<section class="block" id="top10"><h2>Les 10 zones les plus chères</h2>
-<p class="lead">Prix médian au m², maisons et appartements réunis, quel que soit le type choisi.</p><div class="frame">{chart_html(bar, toolbar=False)}</div></section>
-{evo_html}
-<section class="block" id="methode"><h2>Méthode et limites</h2>
-<p class="lead">Une vente n’est retenue que si elle porte sur un seul logement : les ventes groupées, dont le prix ne peut pas être réparti, sont écartées. Le prix d’une zone est la médiane des prix au m² de ses ventes, hors frais et travaux ; les prix extrêmes sont conservés, la médiane réduit leur influence. Une zone n’est classée qu’à partir du nombre minimal de ventes choisi ; sous 10 ventes, sa médiane reste fragile.</p>
-<p class="lead">Les ventes de Pierrefitte-sur-Seine sont regroupées avec Saint-Denis, les deux communes ayant fusionné le 1er janvier 2025. Une estimation fondée sur des ventes passées n’est ni une annonce, ni une expertise du bien.</p>
-<p class="lead">Sources : <a href="https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees">Demandes de valeurs foncières (DGFiP, Etalab)</a>, <a href="https://geo.api.gouv.fr/decoupage-administratif/communes">API Découpage administratif</a>, <a href="https://www.insee.fr/fr/metadonnees/geographie/commune-deleguee/93059-pierrefitte-sur-seine">INSEE, fusion de communes</a>.</p>
-</section>
-<footer>Projet individuel EAR212, Master SEND (CNAM), {VERSION}. Prototype pédagogique en Python, pandas et Plotly.</footer>
-</main><script>{SCRIPT}</script></body></html>'''
+    return _TEMPLATE.substitute(
+        STYLE=_STYLE,
+        PLOTLYJS=get_plotlyjs(),
+        MODE_LABEL='des ventes fictives de démonstration' if demo else 'les ventes réelles de logements',
+        EVO_NAV=evo_nav,
+        NOTICE=notice,
+        FORM=form,
+        PRIX_MAX=f'{fmt(budget / surface)} €/m²',
+        NB_VENTES=fmt(len(sales)),
+        VERDICT=verdict,
+        KIND_LABEL=kind_label,
+        SURFACE=fmt(surface),
+        BUDGET=fmt(budget),
+        MAP_HTML=map_html,
+        LEGEND=legend,
+        MAP_HINT=f'{len(mapped)} zones classées avec contours sur {len(result)} zones analysées.',
+        NB_ZONES=str(len(result)),
+        ZONES_HEADERS=(th("Commune / zone") + th("Prix médian / m²", "num")
+                       + th("Coût estimé", "num", "ascending")
+                       + th("Surface pour votre budget", "num")
+                       + th("Ventes", "num") + th("Budget")),
+        ZONES_ROWS=rows,
+        TOP10_CHART=chart_html(bar, toolbar=False),
+        EVO_HTML=evo_html,
+        VERSION=VERSION,
+        SCRIPT=_SCRIPT,
+    )
 
 
 def make_handler(sales,geo,demo,sales_2023=None,sales_2024=None):

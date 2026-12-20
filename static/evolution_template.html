@@ -1,0 +1,23 @@
+<section class="block" id="evolution"><h2>Évolution du marché immobilier 2023→2024</h2>
+<p class="lead">Prix médians au m², maisons et appartements réunis. Seules les zones comptant au moins $MIN_SALES ventes chaque année sont comparées.</p>
+<div class="figures">
+<div><b>$NB_ZONES</b>zones comparables</div>
+<div><b class="$MEDIAN_CLASS">$MEDIAN_EVO</b>évolution médiane</div>
+<div><b class="down">$NB_BAISSES</b>zones en baisse</div>
+<div><b class="up">$NB_HAUSSES</b>zones en hausse</div>
+<div><b>$V2023 / $V2024</b>ventes 2023 / 2024</div>
+</div>
+<p class="lead">Dans la zone médiane, le prix au m² a $DIRECTION de $MEDIAN_ABS entre 2023 et 2024. Ce n’est pas un indice à qualité constante : les logements vendus diffèrent d’une année à l’autre.</p>
+$FRAGILE_NOTE
+<div class="two-col">
+<div class="frame"><h3>Évolution par zone</h3><p class="hint">Les 10 plus fortes hausses et baisses, parmi les $CHART_SCOPE.</p>$EVO_BAR_CHART</div>
+<div class="frame map-frame"><h3>Carte des évolutions</h3>$EVO_MAP$EVO_LEGEND
+<p class="hint">$MAP_COUNT zones comparables cartographiées, $GREY_COUNT zones en gris.</p></div>
+</div>
+<h3 style="margin-top:26px">Toutes les zones comparables</h3>
+<div class="tools"><label>Rechercher une commune<input type="search" data-filter="evo-table" placeholder="Ex. Montreuil"></label>
+<span id="evo-table-count">$NB_ZONES zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
+<div class="scroll frame"><table id="evo-table" class="sortable"><thead><tr>
+$EVO_TH_COMMUNE$EVO_TH_PRIX23$EVO_TH_PRIX24$EVO_TH_EVO$EVO_TH_V23$EVO_TH_V24
+</tr></thead><tbody>$EVO_ROWS</tbody></table></div>
+</section>

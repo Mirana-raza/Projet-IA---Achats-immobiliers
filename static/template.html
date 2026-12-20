@@ -1,0 +1,37 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ImmoBudget Île-de-France</title><style>
+$STYLE</style><script>$PLOTLYJS</script></head>
+<body>
+<header class="band"><div class="wrap"><h1>ImmoBudget Île-de-France</h1>
+<p>Où acheter avec votre budget, d’après $MODE_LABEL.</p></div></header>
+<nav class="menu" aria-label="Sections"><div class="wrap"><a href="#carte">Carte</a><a href="#resultats">Toutes les zones</a><a href="#top10">Zones les plus chères</a>$EVO_NAV<a href="#methode">Méthode</a></div></nav>
+<main class="wrap">
+$NOTICE
+<div class="answer" id="carte">
+<div>$FORM
+<div class="facts"><p>Prix maximal : <b>$PRIX_MAX</b></p>
+<p>Calculé sur $NB_VENTES ventes 2024 (tous types).</p></div></div>
+<div>$VERDICT<p class="verdict-sub">Pour $KIND_LABEL de $SURFACE m² à $BUDGET €, au prix médian des ventes de 2024.</p>
+<div class="frame map-frame">$MAP_HTML$LEGEND
+<p class="hint">$MAP_HINT</p></div></div>
+</div>
+
+<section class="block" id="resultats"><h2>Toutes les zones analysées</h2>
+<p class="lead">Coût estimé = prix médian au m² × surface, hors frais de notaire et travaux. Classement par défaut : du moins cher au plus cher.</p>
+<div class="tools"><label>Rechercher une commune<input type="search" data-filter="zones-table" placeholder="Ex. Vincennes"></label>
+<span id="zones-table-count">$NB_ZONES zone(s) affichée(s)</span><span>Cliquez sur un en-tête pour trier, et cliquez dans le tableau pour faire défiler toutes les lignes.</span></div>
+<div class="scroll frame"><table id="zones-table" class="sortable"><thead><tr>
+$ZONES_HEADERS
+</tr></thead><tbody>$ZONES_ROWS</tbody></table></div></section>
+<section class="block" id="top10"><h2>Les 10 zones les plus chères</h2>
+<p class="lead">Prix médian au m², maisons et appartements réunis, quel que soit le type choisi.</p><div class="frame">$TOP10_CHART</div></section>
+$EVO_HTML
+<section class="block" id="methode"><h2>Méthode et limites</h2>
+<p class="lead">Une vente n’est retenue que si elle porte sur un seul logement : les ventes groupées, dont le prix ne peut pas être réparti, sont écartées. Le prix d’une zone est la médiane des prix au m² de ses ventes, hors frais et travaux ; les prix extrêmes sont conservés, la médiane réduit leur influence. Une zone n’est classée qu’à partir du nombre minimal de ventes choisi ; sous 10 ventes, sa médiane reste fragile.</p>
+<p class="lead">Les ventes de Pierrefitte-sur-Seine sont regroupées avec Saint-Denis, les deux communes ayant fusionné le 1er janvier 2025. Une estimation fondée sur des ventes passées n’est ni une annonce, ni une expertise du bien.</p>
+<p class="lead">Sources : <a href="https://www.data.gouv.fr/datasets/demandes-de-valeurs-foncieres-geolocalisees">Demandes de valeurs foncières (DGFiP, Etalab)</a>, <a href="https://geo.api.gouv.fr/decoupage-administratif/communes">API Découpage administratif</a>, <a href="https://www.insee.fr/fr/metadonnees/geographie/commune-deleguee/93059-pierrefitte-sur-seine">INSEE, fusion de communes</a>.</p>
+</section>
+<footer>Projet individuel EAR212, Master SEND (CNAM), $VERSION. Prototype pédagogique en Python, pandas et Plotly.</footer>
+</main><script>
+$SCRIPT</script></body></html>
