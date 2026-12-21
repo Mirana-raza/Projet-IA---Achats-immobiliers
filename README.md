@@ -2,7 +2,7 @@
 
 Projet individuel du Master SEND, CNAM — cours « Coder avec l'IA » (V0.5.3).
 
-La version notée lors du rendu est conservée sur la branche `main` (étiquette `rendu-v0.5.2`) ; la V0.5.3 reprend les pistes d'amélioration proposées par l'enseignant après correction.
+La version remise lors du rendu est conservée sur la branche `main`, avec l'étiquette `rendu-v0.5.2`. La V0.5.3 reprend les pistes d'amélioration proposées par l'enseignant après correction.
 
 **Vérification rapide** (moins d'une minute, sans Internet), depuis le dossier qui contient `main.py` :
 
